@@ -208,3 +208,23 @@ fn gss_get_pub32_invalid_symbol() {
     // Found record at offset, but it could not be decoded as S_PUB32 because its contents are bogus.
     assert!(gss.get_pub32_at(0).is_err());
 }
+
+/// The GSI of a PDB without global symbols only has a header.
+#[test]
+fn header_only_gsi() {
+    let gss = GlobalSymbolStream::empty();
+    // The signature, the version, the size of the hash records, and the size of the buckets
+    let mut stream_data = Vec::new();
+    stream_data.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    stream_data.extend_from_slice(&0xf12f_091au32.to_le_bytes());
+    stream_data.extend_from_slice(&0u32.to_le_bytes());
+    stream_data.extend_from_slice(&0u32.to_le_bytes());
+
+    let gsi = GlobalSymbolIndex::parse(NUM_BUCKETS, stream_data).unwrap();
+    assert!(
+        gsi.find_symbol(&gss, bstr::BStr::new("none"))
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(gsi.names().iter(&gss).count(), 0);
+}

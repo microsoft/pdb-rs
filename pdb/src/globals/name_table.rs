@@ -373,6 +373,11 @@ fn expand_buckets(
 
     let output_len = num_buckets + 1;
 
+    // A name table without symbols only has a header, so we treat every bucket as empty
+    if buckets_bytes.is_empty() {
+        return Ok(vec![0; output_len]);
+    }
+
     let bitmap_len_in_bytes = nonempty_bitmap_size_bytes(num_buckets);
     let bitmap_bytes = p.bytes(bitmap_len_in_bytes)?;
     let bv: &BitSlice<u8, Lsb0> = BitSlice::from_slice(bitmap_bytes);
